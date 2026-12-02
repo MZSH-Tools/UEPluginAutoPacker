@@ -1,4 +1,5 @@
 import os
+import datetime
 import sys
 import shutil
 import json
@@ -82,11 +83,13 @@ def DetectFileEncoding(FilePath: str) -> str:
     Result = chardet.detect(Raw)
     return Result.get("encoding") or "utf-8"
 
-def AddCopyrightHeaders(PluginDir: str, Author: str, Year: str = "2025") -> list:
+def AddCopyrightHeaders(PluginDir: str, Author: str, Year: str | None = None) -> list:
     SourceDir = os.path.join(PluginDir, "Source")
     if not os.path.isdir(SourceDir):
         return ["⚠️ 未找到 Source 文件夹，跳过版权添加"]
 
+    if Year is None:
+        Year = str(datetime.date.today().year)
     Logs = []
     HeaderLine = f"// Copyright (c) {Year} {Author}. All rights reserved."
     Logs.append(f"📄 正在插入版权声明：{HeaderLine}")

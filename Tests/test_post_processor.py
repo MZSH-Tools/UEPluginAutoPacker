@@ -1,3 +1,4 @@
+import datetime
 import json
 import tempfile
 import unittest
@@ -6,6 +7,8 @@ from unittest.mock import patch
 
 from Source.Logic.ConfigManager import ConfigManager
 from Source.Logic.PostProcessor import AddCopyrightHeaders, RunPostProcess
+
+CurrentYear = datetime.date.today().year
 
 
 class PostProcessorTests(unittest.TestCase):
@@ -37,7 +40,7 @@ class PostProcessorTests(unittest.TestCase):
 
             Logs = AddCopyrightHeaders(str(PluginDir), "Test Author")
 
-            Expected = "// Copyright (c) 2025 Test Author. All rights reserved.\n\n" + Original
+            Expected = f"// Copyright (c) {CurrentYear} Test Author. All rights reserved.\n\n" + Original
             self.assertEqual(SourcePath.read_bytes(), Expected.encode("utf-8"))
             self.assertFalse(any("失败" in Line for Line in Logs))
 
@@ -55,7 +58,7 @@ class PostProcessorTests(unittest.TestCase):
             AddCopyrightHeaders(str(PluginDir), "Test Author")
 
             Expected = (
-                "// Copyright (c) 2025 Test Author. All rights reserved.\r\n\r\n" + OriginalBody
+                f"// Copyright (c) {CurrentYear} Test Author. All rights reserved.\r\n\r\n" + OriginalBody
             )
             self.assertEqual(SourcePath.read_bytes(), b"\xef\xbb\xbf" + Expected.encode("utf-8"))
 
@@ -68,7 +71,7 @@ class PostProcessorTests(unittest.TestCase):
 
             AddCopyrightHeaders(str(PluginDir), "Test Author")
 
-            Expected = "// Copyright (c) 2025 Test Author. All rights reserved.\n\n" + Original
+            Expected = f"// Copyright (c) {CurrentYear} Test Author. All rights reserved.\n\n" + Original
             self.assertEqual(SourcePath.read_bytes(), Expected.encode("utf-8"))
 
     def test_full_line_block_copyright_is_replaced(self):
@@ -84,7 +87,7 @@ class PostProcessorTests(unittest.TestCase):
             AddCopyrightHeaders(str(PluginDir), "Test Author")
 
             Expected = (
-                "// Copyright (c) 2025 Test Author. All rights reserved.\n\n"
+                f"// Copyright (c) {CurrentYear} Test Author. All rights reserved.\n\n"
                 "// 中文 → —\nint Value = 1;\n"
             )
             self.assertEqual(SourcePath.read_bytes(), Expected.encode("utf-8"))
@@ -98,7 +101,7 @@ class PostProcessorTests(unittest.TestCase):
 
             AddCopyrightHeaders(str(PluginDir), "Test Author")
 
-            Expected = "// Copyright (c) 2025 Test Author. All rights reserved.\n\n" + Original
+            Expected = f"// Copyright (c) {CurrentYear} Test Author. All rights reserved.\n\n" + Original
             self.assertEqual(SourcePath.read_bytes(), Expected.encode("utf-8"))
 
     def test_unclosed_block_comment_is_preserved(self):
@@ -110,7 +113,7 @@ class PostProcessorTests(unittest.TestCase):
 
             AddCopyrightHeaders(str(PluginDir), "Test Author")
 
-            Expected = "// Copyright (c) 2025 Test Author. All rights reserved.\n\n" + Original
+            Expected = f"// Copyright (c) {CurrentYear} Test Author. All rights reserved.\n\n" + Original
             self.assertEqual(SourcePath.read_bytes(), Expected.encode("utf-8"))
 
     def test_post_process_keeps_source_bytes_when_copyright_is_disabled(self):
