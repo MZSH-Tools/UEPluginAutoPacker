@@ -92,7 +92,8 @@ def ReadEngineVersion(EngineRoot):
     Parts = [Fields.get(Key) for Key in ('MajorVersion', 'MinorVersion', 'PatchVersion')]
     if any(type(Value) is not int or Value < 0 for Value in Parts) or Parts[0] == 0:
         raise ValueError(f'引擎版本字段无效：{VersionFile}')
-    return '.'.join(map(str, Parts))
+    # 补丁位固定写 0：UE 以 CompatibleWith（补丁号为 0）比较插件 EngineVersion，写实际补丁号会被判为不兼容
+    return f'{Parts[0]}.{Parts[1]}.0'
 
 
 def ZipVersion(Version):

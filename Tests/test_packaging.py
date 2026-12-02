@@ -81,7 +81,7 @@ class PackagingTests(unittest.TestCase):
             self.runner(Runner)
             self.run_job(BuildOptions('deploy'))
         descriptor = json.loads((self.final / 'Example.uplugin').read_text())
-        self.assertEqual(descriptor['EngineVersion'], '5.4.3')
+        self.assertEqual(descriptor['EngineVersion'], '5.4.0')
         self.assertIs(descriptor['Installed'], False)
         self.assertIs(descriptor['EnabledByDefault'], True)
         self.assertEqual(self.source.read_bytes(), original)
@@ -105,7 +105,7 @@ class PackagingTests(unittest.TestCase):
             self.run_job(BuildOptions('deploy'))
             self.assertNotIn('EngineVersion', json.loads((self.final / 'Example.uplugin').read_text()))
             self.run_job(BuildOptions('deploy', AddVersion=True))
-        self.assertEqual(json.loads((self.final / 'Example.uplugin').read_text())['EngineVersion'], '5.4.3')
+        self.assertEqual(json.loads((self.final / 'Example.uplugin').read_text())['EngineVersion'], '5.4.0')
 
     def test_cli_controls_compression_cleanup_and_version(self):
         self.assertEqual(ParseArgs(['build', 'Example']).Options.Profile, 'deploy')
@@ -124,7 +124,7 @@ class PackagingTests(unittest.TestCase):
 
     def test_compression_cleanup_removes_only_matching_engine_output(self):
         original_source = self.source.read_bytes()
-        self.payload(self.final, version='5.4.3')
+        self.payload(self.final, version='5.4.0')
         other = self.final.with_name('UE_5.7')
         self.payload(other)
         other_zip = self.archive.with_name('Example_UE_5.7_Source.zip')
@@ -145,7 +145,7 @@ class PackagingTests(unittest.TestCase):
                              other_files)
 
     def test_compression_cleanup_zip_failure_preserves_old_output(self):
-        self.payload(self.final, version='5.4.3')
+        self.payload(self.final, version='5.4.0')
         self.run_job(zip_only=True)
         original_zip = self.archive.read_bytes()
         original_files = {file.relative_to(self.final): file.read_bytes()
@@ -162,7 +162,7 @@ class PackagingTests(unittest.TestCase):
     def test_compression_cleanup_publish_failure_restores_old_output_and_zip(self):
         from Source.Logic.PackagingPaths import RenameSibling
 
-        self.payload(self.final, version='5.4.3')
+        self.payload(self.final, version='5.4.0')
         self.run_job(zip_only=True)
         original_zip = self.archive.read_bytes()
         original_files = {file.relative_to(self.final): file.read_bytes()
@@ -196,7 +196,7 @@ class PackagingTests(unittest.TestCase):
         from Source.Logic.Packaging import CommitArtifacts
         from Source.Logic.PackagingPaths import RenameSibling
 
-        self.payload(self.final, version='5.4.3')
+        self.payload(self.final, version='5.4.0')
         self.run_job(zip_only=True)
         original_zip = self.archive.read_bytes()
         displaced = self.final.with_name('displaced-original')
@@ -220,7 +220,7 @@ class PackagingTests(unittest.TestCase):
     def test_compression_cleanup_cancel_before_commit_preserves_output(self):
         from Source.Logic import Packaging
 
-        self.payload(self.final, version='5.4.3')
+        self.payload(self.final, version='5.4.0')
         self.run_job(zip_only=True)
         original_zip = self.archive.read_bytes()
         gate = Packaging.CancelGate()
@@ -246,7 +246,7 @@ class PackagingTests(unittest.TestCase):
     def test_compression_cleanup_failure_retains_backup_after_zip_is_committed(self):
         from Source.Logic.Packaging import _RemoveStage
 
-        self.payload(self.final, version='5.4.3')
+        self.payload(self.final, version='5.4.0')
 
         def refuse_old_cleanup(stage, parent, expected):
             if stage.name.endswith('-old-package'):
@@ -265,7 +265,7 @@ class PackagingTests(unittest.TestCase):
         self.assertTrue((self.final.parent / '.5.4.transaction/commit.json').is_file())
 
     def test_compression_cleanup_rejects_engine_path_retargeting_and_unknown_old_version(self):
-        self.payload(self.final, version='5.4.3')
+        self.payload(self.final, version='5.4.0')
         self.run_job(zip_only=True)
         original_zip = self.archive.read_bytes()
         version_file = Path(self.engine['Path']) / 'Engine/Build/Build.version'
@@ -540,7 +540,7 @@ class PackagingTests(unittest.TestCase):
                 'Example/Tests/', 'Intermediate/', '.git/', '.codex/', 'UnrealEditor-Example.',
                 'UnrealEditor.modules')))
             manifest = json.loads(archive.read('Example/Example.uplugin'))
-            self.assertEqual(manifest['EngineVersion'], '5.4.3')
+            self.assertEqual(manifest['EngineVersion'], '5.4.0')
             self.assertEqual(manifest['FabURL'], manifest['MarketplaceURL'])
         self.assertEqual(descriptor.read_bytes(), original)
 

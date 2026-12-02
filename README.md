@@ -22,7 +22,7 @@
 
 CLI 默认与 GUI 走同一构建流程，保留源码和 DLL 并校验模块及 `BuildId`，默认不压缩。`--zip`、`--no-zip` 互斥。旧脚本的 `--profile` 参数仍可使用，但不再显示在帮助中：`deploy` 使用正常构建流程，`fab` 额外校验 Fab 元数据且默认生成 ZIP。它不能与 `--no-post` 同用，`fab` 也不能与 `--keep-binaries` 同用。`--no-post` 跳过可选整理，`--keep-binaries` 为旧命令保留。
 
-构建使用源插件的临时副本。「Fab格式化整理」中的「自动添加版本信息」默认开启，从选中引擎读取主、次、补丁版本，写入构建目录及 ZIP 描述符的 `EngineVersion`；取消后两者均不写入该字段。Fab 上传建议保持开启。源码描述符不改写，源文件中显式声明的 `Installed`、`EnabledByDefault` 等标记会恢复到产物。其他整理选项可复制 README 和 Docs、清理中间文件、生成 `FilterPlugin.ini`、替换产物里的版权头；不会改写原插件或其版权。补齐 `FabURL` 时保留 `MarketplaceURL`，两个字段同时存在却不一致时会报错。
+构建使用源插件的临时副本。「Fab格式化整理」中的「自动添加版本信息」默认开启，从选中引擎读取主、次版本，补丁位固定写 0（UE 按补丁号为 0 的兼容版本比较，写入实际补丁号会被误判为不兼容），写入构建目录及 ZIP 描述符的 `EngineVersion`；取消后两者均不写入该字段。Fab 上传建议保持开启。源码描述符不改写，源文件中显式声明的 `Installed`、`EnabledByDefault` 等标记会恢复到产物。其他整理选项可复制 README 和 Docs、清理中间文件、生成 `FilterPlugin.ini`、替换产物里的版权头；不会改写原插件或其版权。补齐 `FabURL` 时保留 `MarketplaceURL`，两个字段同时存在却不一致时会报错。
 
 ## 命令行
 
