@@ -82,17 +82,19 @@ class PackagingGuiTests(unittest.TestCase):
         self.assertEqual(statuses, [(0, '打包中'), (0, '✅ 成功'), (1, '已取消')])
         self.assertTrue(any(name == 'first' and '已进入提交' in line for name, line in logs))
 
-    def test_only_packaged_gui_hides_console(self):
-        with patch.object(Main.sys, 'platform', 'win32'), patch.object(ctypes, 'windll', create=True) as api:
-            api.kernel32.GetConsoleWindow.return_value = 123
-            for frozen, argv in ((False, ['Main.py']), (True, ['Example.exe', 'engines']),
-                                 (True, ['Example.exe'])):
+    def test_packaged_cli_attaches_parent_console_only_without_streams(self):
+        with patch.object(Main.sys, 'platform', 'win32'), patch.object(ctypes, 'windll', create=True) as api, \
+                patch('builtins.open') as opener:
+            api.kernel32.AttachConsole.return_value = 1
+            for frozen, stream, attached in ((False, None, False), (True, object(), False), (True, None, True)):
                 api.reset_mock()
-                with patch.object(sys, 'frozen', frozen, create=True), patch.object(sys, 'argv', argv):
-                    Main.HideConsoleForPackagedGui()
-                if frozen and len(argv) == 1:
-                    api.kernel32.GetConsoleWindow.assert_called_once_with()
-                    api.user32.ShowWindow.assert_called_once_with(123, 0)
+                opener.reset_mock()
+                with patch.object(sys, 'frozen', frozen, create=True), patch.object(sys, 'stdout', stream), \
+                        patch.object(sys, 'stderr', stream):
+                    Main._AttachParentConsole()
+                if attached:
+                    api.kernel32.AttachConsole.assert_called_once_with(-1)
+                    self.assertEqual(opener.call_count, 2)
                 else:
-                    api.kernel32.GetConsoleWindow.assert_not_called()
-                    api.user32.ShowWindow.assert_not_called()
+                    api.kernel32.AttachConsole.assert_not_called()
+                    opener.assert_not_called()

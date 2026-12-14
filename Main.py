@@ -11,7 +11,23 @@ else:
 
 # ========== 入口分支：有参数 → CLI 模式（不加载 Qt） ==========
 
+def _AttachParentConsole():
+    """exe 按窗口程序打包（避免界面启动闪命令行），命令行模式下输出未重定向时挂到调用方终端。"""
+    if sys.platform != 'win32' or not getattr(sys, 'frozen', False):
+        return
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    import ctypes
+    if not ctypes.windll.kernel32.AttachConsole(-1):  # ATTACH_PARENT_PROCESS
+        return
+    if sys.stdout is None:
+        sys.stdout = open('CONOUT$', 'w', encoding='utf-8', errors='replace')
+    if sys.stderr is None:
+        sys.stderr = open('CONOUT$', 'w', encoding='utf-8', errors='replace')
+
+
 def _DispatchCli() -> int:
+    _AttachParentConsole()
     if sys.platform == "win32":
         for Stream in (sys.stdout, sys.stderr):
             if Stream is not None and Stream.isatty() and hasattr(Stream, 'reconfigure'):
@@ -22,23 +38,7 @@ def _DispatchCli() -> int:
 
 # ========== GUI 模式 ==========
 
-def HideConsoleForPackagedGui():
-    if sys.platform != 'win32' or not getattr(sys, 'frozen', False) or len(sys.argv) > 1:
-        return
-    import ctypes
-    from ctypes import wintypes
-
-    GetConsoleWindow = ctypes.windll.kernel32.GetConsoleWindow
-    ShowWindow = ctypes.windll.user32.ShowWindow
-    GetConsoleWindow.restype = wintypes.HWND
-    ShowWindow.argtypes = (wintypes.HWND, ctypes.c_int)
-    Console = GetConsoleWindow()
-    if Console:
-        ShowWindow(Console, 0)
-
-
 def LaunchApp():
-    HideConsoleForPackagedGui()
     from PySide2 import QtWidgets
     from Source.UI.MainWindow import MainWindow
     from Source.UI.Item.AddEngineDialog import AddEngineDialog

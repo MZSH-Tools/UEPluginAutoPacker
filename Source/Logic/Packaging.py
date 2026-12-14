@@ -270,7 +270,8 @@ def _CopySource(Source, Destination, Modules):
                 or (*Parts, Name) in Stale
                 or (tuple(Part.casefold() for Part in Parts) == ('binaries', 'win64')
                     and Name.casefold() in ('unrealeditor.modules', 'unrealgame.modules',
-                                            'ue4editor.modules', 'ue4game.modules'))]
+                                            'ue4editor.modules', 'ue4game.modules',
+                                            'unrealeditor.uclasses', 'unrealgame.uclasses'))]
 
     CopyToStage(Source, Destination, Ignore)
     return {Parts: _Digest(Destination.joinpath(*Parts)) for Parts in Dependencies}
@@ -514,11 +515,12 @@ def RunPackaging(Engine, AllEngines, PluginName, PluginPath, OutputRoot, Options
     Final = CheckedPath(Parent / EngineName)
     MakeZip = ZipOnly or Options.MakeZip
     Archive = CheckedPath(Parent / f'{PluginName}_UE_{ZipVersion(Version)}_Source.zip') if MakeZip else None
-    Stage = CheckedPath(Parent / f'.{EngineName}.transaction')
-    Package = Parent / f'{Stage.name}-new-package'
-    NewZip = Parent / f'{Stage.name}-new.zip'
-    OldPackage = Parent / f'{Stage.name}-old-package'
-    OldZip = Parent / f'{Stage.name}-old.zip'
+    # 名称尽量短：UAT 中间路径接近 Windows 260 字符上限
+    Stage = CheckedPath(Parent / f'.{EngineName}.tx')
+    Package = Parent / f'{Stage.name}-n'
+    NewZip = Parent / f'{Stage.name}-n.zip'
+    OldPackage = Parent / f'{Stage.name}-o'
+    OldZip = Parent / f'{Stage.name}-o.zip'
     if Archive is not None and Final.name.casefold() == Archive.name.casefold():
         raise ValueError(f'引擎目录名与 ZIP 文件名冲突：{Final}')
 
@@ -546,7 +548,7 @@ def RunPackaging(Engine, AllEngines, PluginName, PluginPath, OutputRoot, Options
     def CheckTransactions():
         if Parent.is_dir():
             for Entry in Parent.iterdir():
-                if Entry.name.startswith('.') and Entry.name.casefold().endswith('.transaction'):
+                if Entry.name.startswith('.') and Entry.name.casefold().endswith(('.tx', '.transaction')):
                     raise RuntimeError(f'存在未完成事务，禁止继续：{Entry}')
 
     CheckTransactions()

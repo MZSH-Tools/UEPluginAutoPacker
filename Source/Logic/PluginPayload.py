@@ -169,6 +169,10 @@ def ZipMembers(Files, Empty, Modules):
                     and Parts[:-1] + (Binary,) in Files for Name, Binary in Manifest.items()
                 ):
                     continue
+            # UE5.9 起与 .modules 并列生成的类清单，可由构建重新生成
+            if (len(Parts) == 3 and Folded[1] == 'win64'
+                    and Folded[-1] in ('unrealeditor.uclasses', 'unrealgame.uclasses')):
+                continue
             raise ValueError(f'无法判断 Binaries 文件是否可重建：{File}')
         if Folded[-1].endswith(('.dll', '.pdb', '.lib', '.a', '.so', '.dylib')) and not Explicit:
             raise ValueError(f'无法判断二进制依赖是否可重建：{File}')

@@ -169,7 +169,7 @@ class PackagingTests(unittest.TestCase):
                           for file in self.final.rglob('*') if file.is_file()}
 
         def fail_publish(source, destination, *identity):
-            if source.name.endswith('-new.zip'):
+            if source.name.endswith('-n.zip'):
                 raise OSError('zip publish failed')
             return RenameSibling(source, destination, *identity)
 
@@ -181,7 +181,7 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(self.archive.read_bytes(), original_zip)
         self.assertEqual({file.relative_to(self.final): file.read_bytes()
                           for file in self.final.rglob('*') if file.is_file()}, original_files)
-        self.assertFalse((self.final.parent / '.5.4.transaction').exists())
+        self.assertFalse((self.final.parent / '.5.4.tx').exists())
 
     def test_compression_cleanup_refuses_output_inside_other_source_plugin(self):
         output = self.source.parent.parent / 'OtherPlugin'
@@ -215,7 +215,7 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(self.archive.read_bytes(), original_zip)
         self.assertEqual((self.final / 'unrelated.txt').read_bytes(), b'not a build artifact')
         self.assertTrue((displaced / 'Example.uplugin').is_file())
-        self.assertTrue((self.final.parent / '.5.4.transaction').is_dir())
+        self.assertTrue((self.final.parent / '.5.4.tx').is_dir())
 
     def test_compression_cleanup_cancel_before_commit_preserves_output(self):
         from Source.Logic import Packaging
@@ -249,7 +249,7 @@ class PackagingTests(unittest.TestCase):
         self.payload(self.final, version='5.4.0')
 
         def refuse_old_cleanup(stage, parent, expected):
-            if stage.name.endswith('-old-package'):
+            if stage.name.endswith('-o'):
                 raise OSError('backup locked')
             return _RemoveStage(stage, parent, expected)
 
@@ -261,8 +261,8 @@ class PackagingTests(unittest.TestCase):
         self.assertFalse(self.final.exists())
         with zipfile.ZipFile(self.archive) as archive:
             self.assertIsNone(archive.testzip())
-        self.assertTrue((self.final.parent / '.5.4.transaction-old-package/Example.uplugin').is_file())
-        self.assertTrue((self.final.parent / '.5.4.transaction/commit.json').is_file())
+        self.assertTrue((self.final.parent / '.5.4.tx-o/Example.uplugin').is_file())
+        self.assertTrue((self.final.parent / '.5.4.tx/commit.json').is_file())
 
     def test_compression_cleanup_rejects_engine_path_retargeting_and_unknown_old_version(self):
         self.payload(self.final, version='5.4.0')
@@ -334,7 +334,7 @@ class PackagingTests(unittest.TestCase):
         with patch('Source.Logic.BuildRunner.WindowsJob', return_value=job):
             with self.assertRaisesRegex(RuntimeError, 'job state unavailable'):
                 self.run_job()
-        self.assertTrue((self.final.with_name('.5.4.transaction') / 'running.json').is_file())
+        self.assertTrue((self.final.with_name('.5.4.tx') / 'running.json').is_file())
         self.assertFalse(self.final.exists())
         with self.assertRaisesRegex(RuntimeError, '未完成事务'):
             self.run_job(zip_only=True)
@@ -474,7 +474,7 @@ class PackagingTests(unittest.TestCase):
                 self.run_job(zip_only=True)
         self.assertEqual(self.archive.read_bytes(), original_zip)
         self.assertTrue(zipfile.is_zipfile(swapped))
-        self.assertTrue((self.final.parent / '.5.4.transaction').is_dir())
+        self.assertTrue((self.final.parent / '.5.4.tx').is_dir())
 
     @unittest.skipUnless(sys.platform == 'win32', 'Windows rename handle')
     def test_commit_refuses_replaced_ordinary_leaf_and_retains_journal(self):
@@ -583,7 +583,7 @@ class PackagingTests(unittest.TestCase):
         original_zip = self.archive.read_bytes()
         original_manifest = (self.final / 'Example.uplugin').read_bytes()
         def fail_zip(source, destination, identity):
-            if Path(source).name.endswith('-new.zip') and Path(destination) == self.archive:
+            if Path(source).name.endswith('-n.zip') and Path(destination) == self.archive:
                 raise OSError('injected ZIP rename failure')
             RenameSibling(source, destination, identity)
 
@@ -601,7 +601,7 @@ class PackagingTests(unittest.TestCase):
         self.payload(self.final)
         self.run_job(zip_only=True)
         def fail_commit_and_rollback(source, destination, identity):
-            if Path(source).name.endswith(('-new.zip', '-old.zip')):
+            if Path(source).name.endswith(('-n.zip', '-o.zip')):
                 raise OSError('injected rename failure')
             RenameSibling(source, destination, identity)
 
@@ -610,10 +610,10 @@ class PackagingTests(unittest.TestCase):
             with patch('Source.Logic.Packaging.RenameSibling', side_effect=fail_commit_and_rollback):
                 with self.assertRaisesRegex(RuntimeError, '回滚失败'):
                     self.run_job(BuildOptions('fab'))
-        transaction = self.final.with_name('.5.4.transaction')
+        transaction = self.final.with_name('.5.4.tx')
         self.assertTrue((transaction / 'commit.json').is_file())
-        self.assertTrue((transaction.with_name(transaction.name + '-old-package') / 'Example.uplugin').is_file())
-        self.assertTrue(transaction.with_name(transaction.name + '-old.zip').is_file())
+        self.assertTrue((transaction.with_name(transaction.name + '-o') / 'Example.uplugin').is_file())
+        self.assertTrue(transaction.with_name(transaction.name + '-o.zip').is_file())
         with self.assertRaisesRegex(RuntimeError, '未完成事务'):
             self.run_job(zip_only=True)
 
@@ -632,7 +632,7 @@ class PackagingTests(unittest.TestCase):
         self.payload(self.final)
         self.run_job(zip_only=True)
         def interrupt_commit(source, destination, identity):
-            if Path(source).name.endswith('-new.zip'):
+            if Path(source).name.endswith('-n.zip'):
                 raise KeyboardInterrupt()
             RenameSibling(source, destination, identity)
 
@@ -641,10 +641,10 @@ class PackagingTests(unittest.TestCase):
             with patch('Source.Logic.Packaging.RenameSibling', side_effect=interrupt_commit):
                 with self.assertRaises(KeyboardInterrupt):
                     self.run_job(BuildOptions('fab'))
-        transaction = self.final.with_name('.5.4.transaction')
+        transaction = self.final.with_name('.5.4.tx')
         self.assertTrue((transaction / 'commit.json').is_file())
-        self.assertTrue(transaction.with_name(transaction.name + '-old.zip').is_file())
-        self.assertTrue((transaction.with_name(transaction.name + '-old-package') / 'Example.uplugin').is_file())
+        self.assertTrue(transaction.with_name(transaction.name + '-o.zip').is_file())
+        self.assertTrue((transaction.with_name(transaction.name + '-o') / 'Example.uplugin').is_file())
 
     def test_zip_refuses_disagreeing_urls_without_replacing_old_zip(self):
         self.payload(self.final)
