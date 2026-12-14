@@ -1,3 +1,4 @@
+import filecmp
 import json
 import re
 import stat
@@ -88,6 +89,18 @@ def OwnBinary(Parts, Modules):
 DependencyFilterNames = ('FilterPlugin.ini', 'FilterPluginWin64.ini')
 
 
+def RuntimeCopy(Parts, File, Files):
+    """Binaries/<平台>/ 下与 Source/ThirdParty 中某文件内容完全相同，视为 RuntimeDependencies 复制出的可重建副本。"""
+    if len(Parts) != 3 or Parts[0].casefold() != 'binaries':
+        return False
+    Name, Size = Parts[-1].casefold(), File.stat().st_size
+    return any(
+        Other[-1].casefold() == Name and Other[0].casefold() == 'source'
+        and 'thirdparty' in (Part.casefold() for Part in Other[1:-1])
+        and Origin.stat().st_size == Size and filecmp.cmp(Origin, File, shallow=False)
+        for Other, Origin in Files.items())
+
+
 def DependencyFilters(*FilterFiles):
     return [Rule for FilterFile in FilterFiles for Rule in _ReadDependencyFilter(FilterFile)]
 
@@ -159,7 +172,7 @@ def ZipMembers(Files, Empty, Modules):
                 raise ValueError(f'清理目录内含第三方依赖，无法安全判断：{File}')
             continue
         if not Explicit and Folded[0] == 'binaries':
-            if OwnBinary(Parts, Modules) is not None:
+            if OwnBinary(Parts, Modules) is not None or RuntimeCopy(Parts, File, Files):
                 continue
             if len(Parts) == 3 and Folded[1] == 'win64' and Folded[-1] in (
                     'unrealeditor.modules', 'ue4editor.modules', 'unrealgame.modules', 'ue4game.modules'):

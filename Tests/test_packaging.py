@@ -708,3 +708,23 @@ class PackagingTests(unittest.TestCase):
             with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
                 ParseArgs(['build', 'Example'] + arguments)
             self.assertEqual(error.exception.code, 2)
+
+
+class RuntimeCopyTests(unittest.TestCase):
+    def test_binaries_copy_of_thirdparty_file_is_rebuildable(self):
+        from Source.Logic.PluginPayload import RuntimeCopy
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            origin = root / 'Source/ThirdParty/openssl/lib/libcrypto-3-x64.dll'
+            copy = root / 'Binaries/Win64/libcrypto-3-x64.dll'
+            for path in (origin, copy):
+                path.parent.mkdir(parents=True)
+                path.write_bytes(b'same')
+            files = {origin.relative_to(root).parts: origin}
+            self.assertTrue(RuntimeCopy(copy.relative_to(root).parts, copy, files))
+            copy.write_bytes(b'diff')
+            self.assertFalse(RuntimeCopy(copy.relative_to(root).parts, copy, files))
+            other = root / 'Source/Other/libcrypto-3-x64.dll'
+            other.parent.mkdir(parents=True)
+            other.write_bytes(b'diff')
+            self.assertFalse(RuntimeCopy(copy.relative_to(root).parts, copy, {other.relative_to(root).parts: other}))

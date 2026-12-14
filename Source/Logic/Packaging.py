@@ -15,7 +15,8 @@ from Source.Logic.PackagingPaths import (CheckOverlap, CheckedPath, CopyToStage,
                                          RenameSibling, StateIdentity, TargetLock, ValidateName, WalkTree,
                                          WriteCheckedFile)
 from Source.Logic.PluginPayload import (CompleteFabURL, Dependency, DependencyFilterNames, DependencyFilters,
-                                        InspectPlugin, JsonText, LocalEntries, OwnBinary, ReadJson, TopExcluded,
+                                        InspectPlugin, JsonText, LocalEntries, OwnBinary, ReadJson, RuntimeCopy,
+                                        TopExcluded,
                                         ValidateDescriptor, ValidateZip, WriteSourceZip)
 from Source.Logic.PostProcessor import RunPostProcess
 from Source.Logic.WindowsHandles import PathIdentityChanged
@@ -244,6 +245,10 @@ def _CleanTransaction(Stage, Parent, StageIdentity, Owned):
 def _CopySource(Source, Destination, Modules):
     Dependencies, Stale = set(), set()
     Filters = DependencyFilters(*(CheckedPath(Source / 'Config' / Name) for Name in DependencyFilterNames))
+    ThirdParty = {(Parent / Name).relative_to(Source).parts: Parent / Name
+                  for Parent, _, Names in WalkTree(CheckedPath(Source / 'Source')) for Name in Names
+                  if 'thirdparty' in (Part.casefold() for Part in (Parent / Name).relative_to(Source).parts[1:-1])
+                  } if (Source / 'Source').is_dir() else {}
     for Parent, _, Files in WalkTree(Source):
         for Name in Files:
             File = Parent / Name
@@ -257,8 +262,8 @@ def _CopySource(Source, Destination, Modules):
                 Dependencies.add(Parts)
             elif Folded[0] not in TopExcluded and Folded[-1].endswith(('.dll', '.pdb', '.lib', '.a', '.so', '.dylib')):
                 if Folded[:2] == ('binaries', 'win64') and len(Folded) == 3 and (
-                        OwnBinary(Parts, Modules) or re.fullmatch(
-                            r'(?:unrealeditor|ue4editor|unrealgame|ue4game)-[^.]+\.(?:dll|pdb)', Folded[-1])):
+                        RuntimeCopy(Parts, File, ThirdParty) or OwnBinary(Parts, Modules) or re.fullmatch(
+                            r'(?:unrealeditor|ue4editor|unrealgame|ue4game)-[^.]+(?:\.patch_\d+)?\.(?:dll|pdb|lib)', Folded[-1])):
                     Stale.add(Parts)
                 else:
                     raise ValueError(f'无法确认源二进制依赖归属，请检查 FilterPlugin.ini：{File}')
