@@ -1,5 +1,7 @@
 # UE 多版本插件打包器
 
+[在 mzsh.me 查看 UEPluginAutoPacker 的介绍](https://mzsh.me/g/works/plugin-auto-packer/)
+
 在 Windows 上为多个 Unreal Engine 版本构建同一个插件。支持安装版、源码版引擎和 `Win64` 目标，也能把已有产物整理成 Fab 源码 ZIP。
 
 ## 开始使用
