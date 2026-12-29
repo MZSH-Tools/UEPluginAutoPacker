@@ -544,6 +544,36 @@ class PackagingTests(unittest.TestCase):
             self.assertEqual(manifest['FabURL'], manifest['MarketplaceURL'])
         self.assertEqual(descriptor.read_bytes(), original)
 
+    def test_zip_rechecks_runtime_copy_with_unchanged_size_and_mtime(self):
+        self.payload(self.final)
+        origin = self.final / 'Source/ThirdParty/SDK/sdk.dll'
+        origin.parent.mkdir(parents=True)
+        runtime = self.final / 'Binaries/Win64/sdk.dll'
+        origin.write_bytes(b'original')
+        runtime.write_bytes(origin.read_bytes())
+        stamp = runtime.stat().st_mtime_ns
+        self.run_job(zip_only=True)
+        with zipfile.ZipFile(self.archive) as archive:
+            self.assertEqual(archive.read('Example/Source/ThirdParty/SDK/sdk.dll'), b'original')
+            self.assertNotIn('Example/Binaries/Win64/sdk.dll', archive.namelist())
+
+        previous = self.archive.read_bytes()
+        runtime.write_bytes(b'replaced')
+        os.utime(runtime, ns=(stamp, stamp))
+        with self.assertRaisesRegex(ValueError, 'sdk.dll'):
+            self.run_job(zip_only=True)
+        self.assertEqual(self.archive.read_bytes(), previous)
+
+    def test_zip_does_not_use_excluded_file_as_runtime_origin(self):
+        self.payload(self.final)
+        local = self.final / 'Source/ThirdParty/.vs/sdk.dll'
+        local.parent.mkdir(parents=True)
+        local.write_bytes(b'local')
+        (self.final / 'Binaries/Win64/sdk.dll').write_bytes(local.read_bytes())
+        with self.assertRaisesRegex(ValueError, 'sdk.dll'):
+            self.run_job(zip_only=True)
+        self.assertFalse(self.archive.exists())
+
     def test_zip_refuses_shell_failure_marker_and_unknown_binary(self):
         self.final.mkdir(parents=True)
         (self.final / 'Example.uplugin').write_text(json.dumps({'FileVersion': 3}))
