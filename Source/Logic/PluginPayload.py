@@ -1,4 +1,3 @@
-import filecmp
 import json
 import re
 import stat
@@ -89,6 +88,17 @@ def OwnBinary(Parts, Modules):
 DependencyFilterNames = ('FilterPlugin.ini', 'FilterPluginWin64.ini')
 
 
+def _SameContent(Left, Right):
+    # 打包器进程可连续构建，安装 SDK 时替换的文件可能保留原大小和时间戳。
+    with Left.open('rb') as First, Right.open('rb') as Second:
+        while True:
+            Chunk = First.read(1024 * 1024)
+            if Chunk != Second.read(1024 * 1024):
+                return False
+            if not Chunk:
+                return True
+
+
 def RuntimeCopy(Parts, File, Files):
     """Binaries/<平台>/ 下与 Source/ThirdParty 中某文件内容完全相同，视为 RuntimeDependencies 复制出的可重建副本。"""
     if len(Parts) != 3 or Parts[0].casefold() != 'binaries':
@@ -97,7 +107,8 @@ def RuntimeCopy(Parts, File, Files):
     return any(
         Other[-1].casefold() == Name and Other[0].casefold() == 'source'
         and 'thirdparty' in (Part.casefold() for Part in Other[1:-1])
-        and Origin.stat().st_size == Size and filecmp.cmp(Origin, File, shallow=False)
+        and not any(Part.casefold() in LocalEntries for Part in Other)
+        and Origin.stat().st_size == Size and _SameContent(Origin, File)
         for Other, Origin in Files.items())
 
 
